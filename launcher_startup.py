@@ -7,7 +7,7 @@ from urllib.request import ProxyHandler, build_opener
 from launcher_connection import LocalWebSocket
 
 
-def finish_loading():
+def finish_loading(page_host='launcher.eu.4game.com'):
     """Reload a stuck splash at most once, after the official bridge is available."""
     opener = build_opener(ProxyHandler({}))
     start = time.monotonic()
@@ -18,7 +18,7 @@ def finish_loading():
             with opener.open('http://127.0.0.1:8088/json/list', timeout=2) as response:
                 pages = json.load(response)
             pages = [p for p in pages if p.get('type') == 'page' and
-                     urlsplit(p.get('url', '')).hostname == 'launcher.eu.4game.com' and
+                     urlsplit(p.get('url', '')).hostname == page_host and
                      not urlsplit(p.get('url', '')).path.startswith('/window/')]
             if len(pages) != 1:
                 time.sleep(2)

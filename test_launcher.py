@@ -58,6 +58,32 @@ class LaunchChecks(unittest.TestCase):
             runner.main()
             return calls, launch, recovery
 
+    def test_purple_environment_is_scoped_to_its_prefix(self):
+        from runtime_environment import wine_environment
+        cfg = json.loads(self.config.read_text())
+        cfg['distribution'] = 'purple-na'
+        env = wine_environment(cfg)
+        self.assertEqual((env['LANG'], env['LC_ALL']), ('en_US.UTF-8', 'en_US.UTF-8'))
+        self.assertEqual(env['WINE_SHARED_WINDOW_SURFACES'], '1')
+        self.assertNotIn('ROSETTA_X87_PATH', env)
+        self.assertEqual(env['WINEPREFIX'], str(self.prefix))
+
+    def test_4game_uses_its_runner_locale_and_startup_host(self):
+        cfg = json.loads(self.config.read_text())
+        cfg['distribution'] = '4game-ru'
+        self.config.write_text(json.dumps(cfg))
+        target = self.prefix / 'drive_c/Program Files (x86)/4Game/4game_cis'
+        (target / 'bin').mkdir(parents=True)
+        (target / '4Game CIS.exe').touch()
+        (target / 'bin/Launcher.exe').touch()
+        _, launch, recovery = self.invoke()
+        command = launch.call_args.args[0]
+        self.assertEqual(command[1], str(target / '4Game CIS.exe'))
+        self.assertIn('ru-RU', command)
+        env = launch.call_args.kwargs['env']
+        self.assertEqual((env['LANG'], env['LC_ALL']), ('ru_RU.UTF-8', 'ru_RU.UTF-8'))
+        recovery.assert_called_once_with('launcher.ru.4game.com')
+
     def test_direct_default_uses_tested_switches_and_foreground_launcher(self):
         calls, launch, recovery = self.invoke()
         command = launch.call_args.args[0]

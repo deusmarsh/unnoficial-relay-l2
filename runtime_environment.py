@@ -14,6 +14,11 @@ def wine_environment(config):
                WINEDLLOVERRIDES='winemenubuilder.exe=d;winedbg.exe=d',
                DYLD_FALLBACK_LIBRARY_PATH=':'.join(str(Path(p).expanduser().resolve())
                                                   for p in config['library_paths']) + ':/usr/local/lib:/usr/lib')
+    from regional_profiles import distribution
+    region = distribution(config)
+    env.update(LANG=region.process_locale, LC_ALL=region.process_locale)
+    if 'wineserver' in config:
+        env['WINESERVER'] = str(config['wineserver'])
     profile = config.get('runtime_profile')
     if config.get('material_fix') is not None:
         from material_fix import verify_renderer
@@ -30,4 +35,7 @@ def wine_environment(config):
         raise RuntimeError('Unknown runtime profile. Run ./dev setup in a new directory.')
     elif config.get('x87_audio') is not None:
         raise RuntimeError('x87 audio requires the configured Metal source runtime.')
+    if config.get('distribution') == 'purple-na':
+        env.pop('ROSETTA_X87_PATH', None)
+        env['WINE_SHARED_WINDOW_SURFACES'] = '1'
     return env
