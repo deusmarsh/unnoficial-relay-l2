@@ -267,6 +267,8 @@ def bootstrap(work, config, archives):
     if config.get('runtime_profile') == 'metal-no-audio-v1':
         import metal_runtime
         metal_runtime.install_prefix(config, sys.modules[__name__])
+    from runtime_environment import configure_launcher_display
+    configure_launcher_display(config, env)
     prepare_game_fonts(prefix)
     run([config['wine'], 'cmd', '/c', 'ver'], env=env, timeout=60)
     run([config['wine'], 'reg', 'add', r'HKCU\Software\Microsoft\Avalon.Graphics', '/v', 'DisableHWAcceleration', '/t', 'REG_DWORD', '/d', '1', '/f'], env=env, timeout=60)

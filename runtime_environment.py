@@ -1,5 +1,6 @@
 """Launch only the configured runtime; discard inherited renderer experiments."""
 import os
+import subprocess
 from pathlib import Path
 
 METAL_PROFILE = 'metal-no-audio-v1'
@@ -39,3 +40,17 @@ def wine_environment(config):
         env.pop('ROSETTA_X87_PATH', None)
         env['WINE_SHARED_WINDOW_SURFACES'] = '1'
     return env
+
+
+def configure_launcher_display(config, env):
+    """Apply the tested Retina and font settings to this launcher prefix."""
+    values = (
+        (r'HKCU\Software\Wine\Mac Driver', 'RetinaMode', 'REG_SZ', 'Y'),
+        (r'HKCU\Control Panel\Desktop', 'LogPixels', 'REG_DWORD', '192'),
+        (r'HKLM\System\CurrentControlSet\Hardware Profiles\Current\Software\Fonts',
+         'LogPixels', 'REG_DWORD', '192'),
+        (r'HKCU\Software\Wine\Fonts\Replacements', 'Gotham SSm Medium', 'REG_SZ', 'Arial'),
+    )
+    for key, name, kind, value in values:
+        subprocess.run([config['wine'], 'reg', 'add', key, '/v', name, '/t', kind, '/d', value, '/f'],
+                       env=env, stdout=subprocess.DEVNULL, check=True, timeout=60)

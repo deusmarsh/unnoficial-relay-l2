@@ -11,7 +11,7 @@ import sys
 import install
 import metal_runtime
 from regional_profiles import PROFILES, distribution
-from runtime_environment import wine_environment
+from runtime_environment import configure_launcher_display, wine_environment
 
 ROOT = Path(__file__).resolve().parent
 
@@ -96,6 +96,7 @@ def execute(args, data):
         subprocess.run([config['wine'], 'reg', 'query', r'HKCU\Control Panel\International',
                         '/v', 'LocaleName'], env=env, check=True, timeout=60)
         if not runner.is_file():
+            configure_launcher_display(config, env)
             print(f'Opening {region.launcher} setup. Review the publisher prompts in its window.', flush=True)
             subprocess.run([config['wine'], str(installer)], cwd=data, env=env, check=True)
         if not runner.is_file():
@@ -105,6 +106,7 @@ def execute(args, data):
     if not runner.is_file():
         raise RuntimeError('Official launcher missing. Finish setup for this profile.')
     if args.profile == 'purple-na':
+        configure_launcher_display(config, env)
         subprocess.run([config['wine'], str(runner)], cwd=runner.parent, env=env, check=True)
     else:
         env['LINEAGE_DATA_DIR'] = str(data)
