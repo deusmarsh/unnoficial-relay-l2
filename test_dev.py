@@ -16,6 +16,51 @@ from unittest.mock import patch
 import dev
 
 
+class RegionalConsoleChecks(unittest.TestCase):
+    def test_menu_reports_confirmed_gameplay_per_edition(self):
+        import setup_console
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            setup_console.menu()
+        playable = [line for line in output.getvalue().splitlines() if '✓ Playable' in line]
+        self.assertEqual(len(playable), 1)
+        self.assertIn('Lineage 2 Legacy', playable[0])
+        for profile in setup_console.PROFILES.values():
+            self.assertIn(profile.launcher, output.getvalue())
+            self.assertIn(profile.territory, output.getvalue())
+
+    def test_clean_regional_selection_prepares_installs_and_runs_same_profile(self):
+        import argparse
+        from unittest.mock import Mock
+        import setup_console
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            args = argparse.Namespace(work_dir=base/'work', data=base/'data', installer=None, runtime=None)
+            for profile in ('4game-ru', 'purple-na'):
+                console = Mock()
+                setup_console.setup(console, profile, args)
+                prepare, install, launch = [c.args[1] for c in console.run.call_args_list]
+                self.assertIn('--prepare-only', prepare)
+                self.assertIn(args.work_dir/'config.prepared.json', install)
+                self.assertEqual(install[3:5], ['setup', profile])
+                self.assertEqual(launch[3:5], ['run', profile])
+                self.assertIn(args.data, install)
+                self.assertIn(args.data, launch)
+
+    def test_prompt_and_stage_can_arrive_before_child_exits(self):
+        import setup_console
+        with tempfile.TemporaryFile() as log, contextlib.redirect_stdout(io.StringIO()):
+            console = setup_console.Console(None, 'test', log)
+            script = ("print('@@LINEAGE_SETUP@@{\"kind\":\"stage\",\"title\":\"Runtime\"}', flush=True)\n"
+                      "print('@@LINEAGE_SETUP@@{\"kind\":\"prompt\",\"message\":\"Continue?\","
+                      "\"response\":\"confirm\"}', flush=True)\n"
+                      "raise SystemExit(0 if input() == 'y' else 1)")
+            with patch('builtins.input', return_value='y'):
+                console.run('Setup', [sys.executable, '-c', script], '')
+            self.assertFalse(console.stages[0].expanded)
+            self.assertEqual(console.stages[-1].status, 'Done')
+
+
 class DeveloperChecks(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='relay source with spaces ')

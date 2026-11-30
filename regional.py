@@ -23,7 +23,10 @@ def main():
     parser.add_argument('--runtime', type=Path, help='Existing source runtime configuration')
     parser.add_argument('--installer', type=Path, help='Previously downloaded official installer')
     parser.add_argument('--data', type=Path, default=ROOT / '.regional', help='Regional profile parent')
+    parser.add_argument('--progress', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.progress:
+        install.GUI = True
     if args.action == 'list':
         for key, profile in PROFILES.items():
             print(f'{key}   {profile.launcher}   {profile.territory}   {", ".join(profile.games)}')
@@ -33,7 +36,9 @@ def main():
     if args.profile == 'inn-games-eu':
         if args.runtime or args.installer:
             parser.error('Inn.games uses the standard source installer.')
-        subprocess.run([ROOT / 'dev', args.action], cwd=ROOT, check=True)
+        command = ([sys.executable, ROOT / 'bootstrap_setup.py'] if args.action == 'setup'
+                   else [ROOT / 'dev', 'run'])
+        subprocess.run(command, cwd=ROOT, check=True)
         return
     data = args.data.expanduser().resolve() / args.profile
     os.umask(0o077)
@@ -81,7 +86,9 @@ def execute(args, data):
         key = 'purple_installer' if args.profile == 'purple-na' else '4game_installer'
         item = install.MANIFEST[key]
         installer = args.installer.expanduser().resolve() if args.installer else install.fetch(item, cache)
+        install.stage('Verify official installer', region.launcher)
         install.verify(installer, item)
+        install.stage('Prepare Windows profile', region.locale)
         subprocess.run([config['wine'], 'wineboot', '-u'], env=env, check=True, timeout=180)
         if config.get('runtime_profile') == 'metal-no-audio-v1':
             metal_runtime.install_prefix(config, install)
@@ -90,12 +97,14 @@ def execute(args, data):
                         '/v', 'DisableHWAcceleration', '/t', 'REG_DWORD', '/d', '1', '/f'],
                        env=env, check=True, timeout=60)
         if args.profile == 'purple-na':
+            install.stage('Prepare PURPLE prerequisites', 'Microsoft .NET Framework')
             from purple_framework import framework
             archives = {k: install.fetch(install.MANIFEST[k], cache) for k in ('dotnet40', 'dotnet471')}
             framework(config, archives, data, install)
         subprocess.run([config['wine'], 'reg', 'query', r'HKCU\Control Panel\International',
                         '/v', 'LocaleName'], env=env, check=True, timeout=60)
         if not runner.is_file():
+            install.stage('Open official installer', 'Review the publisher prompts in its window.')
             print(f'Opening {region.launcher} setup. Review the publisher prompts in its window.', flush=True)
             subprocess.run([config['wine'], str(installer)], cwd=data, env=env, check=True)
         if not runner.is_file():

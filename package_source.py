@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 FILES = (
-    'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
+    'setup_console.py', 'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
     'docs/regional-setup.md',
     'docs/experiments/2026-11-29-regional-clients/README.md',
     'docs/experiments/2026-11-29-regional-clients/legacy-quest-complete.jpg',

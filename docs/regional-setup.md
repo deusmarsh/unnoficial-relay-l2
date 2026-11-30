@@ -1,16 +1,23 @@
 # Regional source setup
 
-Run these commands from the extracted source directory on Apple Silicon. The regional adapter is a release candidate. On 30 November the player entered the world in a fresh 4game launcher profile using a previously downloaded Legacy client. The [desktop test record](experiments/2026-11-29-regional-clients/README.md#fresh-4game-profile-on-30-november) documents the first-launch recovery and registration of the existing game.
+Open **Install.command** or run `./dev setup`. Choose by region and account. For a read-only preview run `./Install.command --list`. A game start means the game process loaded. Playable means sustained in-world play was observed.
 
-| Source profile | Launcher | Region | Game selection |
-| --- | --- | --- | --- |
-| `inn-games-eu` | Inn.games | Europe, including Serbia | Lineage 2 |
-| `4game-ru` | 4game (Фогейм) | Russia, Ukraine, Georgia and CIS | Lineage 2 or Lineage 2 Legacy |
-| `purple-na` | PURPLE | North American service | Lineage II |
+| Launcher and account | Service region | Edition | Launcher opens | Game starts | Playable |
+| --- | --- | --- | --- | --- | --- |
+| Inn.games · Innova European account | Europe, including Serbia | Lineage 2 | ✓ | ✓ | World entry with recurring reconnects |
+| 4game · CIS 4game account | Russia, Ukraine, Georgia and CIS | Lineage 2 Legacy | ✓ | ✓ | ✓ About 30 minutes observed |
+| 4game · CIS 4game account | Russia, Ukraine, Georgia and CIS | Lineage 2 | ✓ | ✓ | World entry with recurring reconnects |
+| PURPLE · eligible PLAYNC account | North American service | Lineage II | ✓ | ✓ | Process exits before server selection |
+
+These are observed results on the maintainer's Mac. The latest PURPLE game-start tests used a diagnostic Wine build with certificate and login-window fixes. A fresh source install may stop earlier. The regional results do not cover Korea.
 
 The [compatibility report](https://github.com/deusmarsh/unnoficial-relay-l2/tree/eb78813440d33b3d1a32a7669c888899379bb04a/docs/experiments/2026-11-29-regional-clients) lists publisher sources, territories and observed builds. The North American service accepts new account registrations from specified countries in the Americas, Oceania and Southeast Asia.
 
-## Prepare Wine
+## Subsequent launches
+
+For Inn.games use `./dev run`. For 4game use `python3 regional.py run 4game-ru`. For PURPLE use `python3 regional.py run purple-na`. If setup used a custom `--data` directory, use the same directory for launch.
+
+## Manual setup
 
 For Inn.games, use the existing [source installer](../INSTALL.md) or run `python3 regional.py setup inn-games-eu`. For 4game and PURPLE, build the pinned runtime in a fresh directory first. Reserve space for the runtime, its build tools and the separate game download (around 40 GB).
 

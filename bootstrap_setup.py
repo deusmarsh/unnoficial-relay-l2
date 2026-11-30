@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 
 
-def main():
+def ensure_prerequisites():
     if subprocess.run(['xcrun','--find','swiftc'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
         print('Apple Command Line Tools are needed to build this source release.')
         if input('Open Apple\'s installer? [y/N] ').strip().lower() not in ('y','yes'):
@@ -20,6 +20,10 @@ def main():
         if input('Open Apple\'s Rosetta installation and license prompt? [y/N] ').strip().lower() not in ('y','yes'):
             raise SystemExit('Setup cancelled.')
         subprocess.run(['/usr/sbin/softwareupdate','--install-rosetta'],check=True)
+
+
+def main():
+    ensure_prerequisites()
     binary = ROOT / '4gameRelay.app/Contents/MacOS/4gameRelay'
     sources = [ROOT / name for name in ('AppPaths.swift','NativeFrameRelay.swift','SetupWizard.swift','build_native_frame_relay.py')]
     if not binary.is_file() or any(path.stat().st_mtime > binary.stat().st_mtime for path in sources):
