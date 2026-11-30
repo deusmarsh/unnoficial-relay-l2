@@ -136,6 +136,7 @@ class Console:
         with tempfile.TemporaryFile() as out:
             offset = 0
             pending = b''
+            failure = ''
             first_stage = True
             with subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE, stdout=out,
                                   stderr=subprocess.STDOUT, start_new_session=True) as child:
@@ -159,6 +160,8 @@ class Console:
                                         self.stages.pop()
                                         first_stage = False
                                     self.stage(event['title'], event.get('detail', ''))
+                                elif event['kind'] == 'failed':
+                                    failure = event['message']
                                 elif event['kind'] == 'prompt':
                                     answer = self.respond(event)
                                     child.stdin.write((answer + '\n').encode())
@@ -169,7 +172,7 @@ class Console:
                             if pending:
                                 self.log.write(pending)
                             if code:
-                                raise RuntimeError(f'{self.stages[-1].name} stopped (exit {code}).')
+                                raise RuntimeError(failure or f'{self.stages[-1].name} stopped (exit {code}).')
                             break
                         self.draw()
                 except BaseException:
@@ -194,7 +197,7 @@ def setup(console, profile, args):
     saved = data / profile / 'config.local.json'
     command = [*script, ROOT / 'regional.py']
     if not saved.exists() and not args.runtime:
-        console.run('Prepare Wine', [*script, ROOT / 'install.py', '--gui', '--prepare-only',
+        console.run('Prepare Wine', [*script, ROOT / 'install.py', '--gui', '--prepare-only', '--regional-runtime',
                                     '--work-dir', work], 'Checking the pinned runtime')
     runtime = args.runtime or work / 'config.prepared.json'
     options = ['--installer', args.installer] if args.installer else []

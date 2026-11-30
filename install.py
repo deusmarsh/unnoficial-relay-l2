@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import tempfile
 from prepare_game_fonts import prepare_game_fonts
 
 ROOT = Path(__file__).resolve().parent
@@ -82,11 +83,69 @@ def verify(path, item):
         raise RuntimeError('Checksum mismatch: ' + path.name + '. No downloaded code was run. Upstream may have changed; do not bypass this check.')
 
 
+def choose_publisher_installer(item):
+    page = item['download_page']
+    confirm('Automatic download failed. Open ' + page + ' and select the downloaded Windows installer?')
+    run(['/usr/bin/open', page])
+    result = subprocess.run(['/usr/bin/osascript', '-e',
+        'POSIX path of (choose file with prompt "Select the Windows installer downloaded from the publisher" of type {"exe"})'],
+        capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError('No installer selected. Run setup again to retry.')
+    return Path(result.stdout.rstrip('\n'))
+
+
+def fetch_publisher(item, cache, selected=None):
+    from publisher_installer import verify_publisher
+
+    target = cache / item['file']
+    if selected is None and target.is_file():
+        with target.open('rb') as source:
+            try:
+                verify_publisher(source, item, cache / 'publisher-verifier')
+            except ValueError:
+                pass  # Replace an invalid cache entry only after verifying the replacement.
+            else:
+                print('Verified: ' + target.name, flush=True)
+                return target
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as tmp:
+        partial = Path(tmp.name)
+    try:
+        if selected is None:
+            try:
+                download(item, partial)
+            except subprocess.CalledProcessError as exc:
+                if exc.returncode not in (5, 6, 7, 18, 22, 28, 35, 47, 52, 55, 56, 60):
+                    raise
+                selected = choose_publisher_installer(item)
+            else:
+                # A retired download can redirect to an HTML landing page with HTTP 200.
+                with partial.open('rb') as response:
+                    if response.read(2) != b'MZ':
+                        selected = choose_publisher_installer(item)
+        if selected is not None:
+            shutil.copyfile(selected, partial)
+        with partial.open('rb') as source:
+            verify_publisher(source, item, cache / 'publisher-verifier')
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
+    print('Verified: ' + target.name, flush=True)
+    return target
+
+
+def download(item, target):
+    run(['/usr/bin/curl', '--fail', '--location', '--retry', '3', '--proto', '=https',
+         '--proto-redir', '=https', '--tlsv1.2', '--output', target, item['url']])
+
+
 def fetch(item, cache):
+    if 'publisher' in item:
+        return fetch_publisher(item, cache)
     target = cache / item['file']
     if not target.is_file() or not matches_checksum(target, item):
         partial = target.with_name(target.name + '.partial')
-        run(['/usr/bin/curl', '--fail', '--location', '--retry', '3', '--proto', '=https', '--tlsv1.2', '--output', partial, item['url']])
+        download(item, partial)
         verify(partial, item)
         partial.replace(target)
     print('Verified: ' + target.name, flush=True)
@@ -259,6 +318,11 @@ def wine_env(config):
     return wine_environment(config)
 
 
+def installer_directory(work, installer):
+    # Different bundles can remove files. Keep each extraction in its own directory.
+    return work / ('installer-net3132-' + digest(installer, 'sha256'))
+
+
 def bootstrap(work, config, archives):
     env = wine_env(config)
     prefix = Path(config['prefix'])
@@ -273,10 +337,11 @@ def bootstrap(work, config, archives):
     prepare_game_fonts(prefix)
     run([config['wine'], 'cmd', '/c', 'ver'], env=env, timeout=60)
     run([config['wine'], 'reg', 'add', r'HKCU\Software\Microsoft\Avalon.Graphics', '/v', 'DisableHWAcceleration', '/t', 'REG_DWORD', '/d', '1', '/f'], env=env, timeout=60)
-    from prepare_net3132 import prepare
-    prepare(archives['installer'], archives['dotnet'], work / 'installer-net3132')
-    dotnet = work / 'dotnet31-runtime/dotnet.exe'
-    run([config['wine'], dotnet, '--list-runtimes'], env=env, timeout=60)
+    if 'installer' in archives:
+        from prepare_net3132 import prepare
+        prepare(archives['installer'], archives['dotnet'], installer_directory(work, archives['installer']))
+        dotnet = work / 'dotnet31-runtime/dotnet.exe'
+        run([config['wine'], dotnet, '--list-runtimes'], env=env, timeout=60)
     # Exercise the rebuilt synchronization exports before invoking any game code.
     probe = work / 'GuardedMutexProbe.exe'
     run([config['mingw_clang'], ROOT / 'GuardedMutexProbe.c', '-O2', '-o', probe])
@@ -306,17 +371,22 @@ def main():
     parser.add_argument('--gui', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--work-dir', type=Path, default=ROOT / '.local-metal-audio-v2')
     parser.add_argument('--prepare-only', action='store_true', help='Download, build and smoke-test; do not open the official installer or activate this installation.')
+    parser.add_argument('--regional-runtime', action='store_true', help='Prepare the shared runtime without an Inn.games installer.')
     parser.add_argument('--plan', action='store_true', help='Show the recipe without downloading or changing anything.')
     parser.add_argument('--jobs',type=int,default=min(os.cpu_count() or 2,8))
     args = parser.parse_args()
     from metal_runtime import DEPENDENCIES
     download_keys = (*DEPENDENCIES, 'dotnet', 'installer', 'x87_sidecar', 'metal_renderer_source', 'rustup_init')
+    if args.regional_runtime:
+        if not args.prepare_only:
+            parser.error('--regional-runtime requires --prepare-only')
+        download_keys = tuple(key for key in download_keys if key not in ('installer', 'dotnet'))
     global GUI
     GUI = args.gui
     if GUI and os.getpgrp() != os.getpid():
         os.setsid()  # Setup owns this process group; cancellation never targets other apps.
     if args.plan:
-        print('1. Check Apple Silicon, Command Line Tools and Rosetta.\n2. Confirm downloads; verify pinned hashes.\n3. Build Bison and the CrossOver 26.3 synchronization backport.\n4. Install pinned Highball Wine and mtld3d Metal; build the corrected Metal shaders with a private Rust toolchain and enable x87 audio.\n5. Prepare .NET and official installer; test synchronization, Metal and an active audio output.\n6. Confirm and open the official installer; finish its prompts yourself.\n7. Build relay/icons and activate the local configuration.\n8. Install the game and sign in using the official launcher.')
+        print('1. Check Apple Silicon, Command Line Tools and Rosetta.\n2. Confirm downloads; verify launcher signatures and runtime checksums.\n3. Build Bison and the CrossOver 26.3 synchronization backport.\n4. Install pinned Highball Wine and mtld3d Metal; build the corrected Metal shaders with a private Rust toolchain and enable x87 audio.\n5. Prepare .NET and official installer; test synchronization, Metal and an active audio output.\n6. Confirm and open the official installer; finish its prompts yourself.\n7. Build relay/icons and activate the local configuration.\n8. Install the game and sign in using the official launcher.')
         for key in download_keys: print(key + ': ' + MANIFEST[key]['url'])
         return
     if args.jobs < 1: parser.error('--jobs must be positive')
@@ -340,7 +410,7 @@ def main():
 
 def prepare_installation(work, download_keys, args):
     cache = work / 'cache'; cache.mkdir(exist_ok=True)
-    stage('Downloading dependencies', 'Each download is checked against its pinned hash.')
+    stage('Downloading dependencies', 'Launcher signatures and runtime checksums are verified.')
     archives = {key: fetch(MANIFEST[key], cache) for key in download_keys}
     stage('Building the runtime', 'The first build takes several minutes. You can leave this window open.')
     import metal_runtime
@@ -364,7 +434,7 @@ def prepare_installation(work, download_keys, args):
         log = work / 'official-installer.log'
         with log.open('a') as output:
             log.chmod(0o600)
-            process = subprocess.Popen([config['wine'], str(work / 'dotnet31-runtime/dotnet.exe'), 'exec', 'Launcher.Installer.dll'], cwd=work / 'installer-net3132', env=wine_env(config), stdout=output, stderr=output)
+            process = subprocess.Popen([config['wine'], str(work / 'dotnet31-runtime/dotnet.exe'), 'exec', 'Launcher.Installer.dll'], cwd=installer_directory(work, archives['installer']), env=wine_env(config), stdout=output, stderr=output)
         print('Finish the official installer. The original launcher may be black until the relay is opened.')
         prompt('Finish the official installer, then click Continue here.', 'continue')
         if not runner.is_file() or not launcher.is_file():

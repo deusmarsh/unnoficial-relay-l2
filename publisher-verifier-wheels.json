@@ -1,0 +1,32 @@
+[
+  {
+    "file": "signify-0.9.3-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/4b/b0/f5abe7f68ecbbe71c143915af02ed47a6b675bbbd708f3baf73f4f07447c/signify-0.9.3-py3-none-any.whl",
+    "sha256": "c67f327e34e480e18ff7c4d56f48703dc40e12bd77a4cccfebc0fd0e1fd4e3da"
+  },
+  {
+    "file": "certvalidator-0.11.1-py2.py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/5a/e5/7f18a038f5951318234215403c396cf078e1bef7700a1a8527149e6bc72a/certvalidator-0.11.1-py2.py3-none-any.whl",
+    "sha256": "77520b269f516d4fb0902998d5bd0eb3727fe153b659aa1cb828dcf12ea6b8de"
+  },
+  {
+    "file": "asn1crypto-1.5.1-py2.py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/c9/7f/09065fd9e27da0eda08b4d6897f1c13535066174cc023af248fc2a8d5e5a/asn1crypto-1.5.1-py2.py3-none-any.whl",
+    "sha256": "db4e40728b728508912cbb3d44f19ce188f218e9eba635821bb4b68564f8fd67"
+  },
+  {
+    "file": "oscrypto-1.3.0-py2.py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/01/7c/fa07d3da2b6253eb8474be16eab2eadf670460e364ccc895ca7ff388ee30/oscrypto-1.3.0-py2.py3-none-any.whl",
+    "sha256": "2b2f1d2d42ec152ca90ccb5682f3e051fb55986e1b170ebde472b133713e7085"
+  },
+  {
+    "file": "mscerts-2026.11.17-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/93/a2/ff00969bffcdb05edd7d1cb2a0ebedc3dd505fee6a3af14e04a5904e0671/mscerts-2026.11.17-py3-none-any.whl",
+    "sha256": "2615cb8c0109d96a52f879cab3b32aa519a39ff1b9f2e2167fee0334d0eede25"
+  },
+  {
+    "file": "typing_extensions-4.16.0-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+    "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+  }
+]

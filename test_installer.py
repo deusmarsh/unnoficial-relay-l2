@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 from pathlib import Path
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -52,6 +53,47 @@ class InstallerChecks(unittest.TestCase):
                     self.assertEqual(target.read_bytes(), b'previous build')
                 else:
                     self.assertEqual(setup.fetch(item, self.root).read_bytes(), payload)
+    def test_missing_publisher_link_uses_selected_file(self):
+        item = {'file': 'launcher.exe', 'publisher': 'Publisher', 'url': 'https://example.invalid/'}
+        selected = self.root / 'New Version.exe'
+        selected.write_bytes(b'new signed version')
+        def verify(stream, metadata, cache):
+            self.assertEqual(stream.read(), selected.read_bytes())
+            self.assertEqual(metadata, item)
+        with patch.object(setup, 'download', side_effect=subprocess.CalledProcessError(22, 'curl')), \
+             patch.object(setup, 'choose_publisher_installer', return_value=selected) as choose, \
+             patch('publisher_installer.verify_publisher', side_effect=verify):
+            target = setup.fetch(item, self.root)
+        choose.assert_called_once_with(item)
+        self.assertEqual(target.read_bytes(), selected.read_bytes())
+
+    def test_publisher_landing_page_offers_file_selection(self):
+        item = {'file': 'launcher.exe', 'publisher': 'Publisher'}
+        selected = self.root / 'downloaded.exe'
+        selected.write_bytes(b'MZ updated launcher')
+        with patch.object(setup, 'download', side_effect=lambda item, path: path.write_text('<html>')), \
+             patch.object(setup, 'choose_publisher_installer', return_value=selected), \
+             patch('publisher_installer.verify_publisher') as verify:
+            self.assertEqual(setup.fetch(item, self.root).read_bytes(), selected.read_bytes())
+        verify.assert_called_once()
+
+    def test_invalid_selected_installer_preserves_cache(self):
+        item = {'file': 'launcher.exe', 'publisher': 'Publisher'}
+        target = self.root / item['file']
+        target.write_bytes(b'previous verified installer')
+        selected = self.root / 'other.exe'
+        selected.write_bytes(b'different publisher')
+        with patch('publisher_installer.verify_publisher', side_effect=ValueError('wrong publisher')):
+            with self.assertRaisesRegex(ValueError, 'wrong publisher'):
+                setup.fetch_publisher(item, self.root, selected)
+        self.assertEqual(target.read_bytes(), b'previous verified installer')
+
+    def test_regional_runtime_does_not_download_another_launcher(self):
+        with patch.object(setup.sys, 'argv', ['install.py', '--prepare-only', '--regional-runtime', '--plan']), \
+             contextlib.redirect_stdout(io.StringIO()) as output:
+            setup.main()
+        self.assertNotIn(setup.MANIFEST['installer']['url'], output.getvalue())
+
     def test_extract_rejects_parent_traversal(self):
         path = self.archive([('../escape',None)])
         with self.assertRaisesRegex(RuntimeError, 'Unsafe archive'):

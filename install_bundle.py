@@ -89,7 +89,7 @@ def bootstrap(config, installer):
         for args in commands:
             subprocess.run([config['wine'],*args],env=env,stdout=output,stderr=output,check=True,timeout=180)
     setup.prepare_game_fonts(prefix)
-    prepare(installer,PAYLOAD/'dotnet-runtime-3.1.32-win-x86.zip',DATA/'installer-net3132')
+    prepare(installer,PAYLOAD/'dotnet-runtime-3.1.32-win-x86.zip',setup.installer_directory(DATA, installer))
     result=subprocess.run([config['wine'],str(DATA/'dotnet31-runtime/dotnet.exe'),'--list-runtimes'],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=60)
     if result.returncode or 'Microsoft.NETCore.App 3.1.32' not in result.stdout:raise RuntimeError('The .NET host check failed. See runtime-checks.log in the app data folder.')
     result=subprocess.run([config['wine'],str(PAYLOAD/'helpers/GuardedMutexProbe.exe')],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=60)
@@ -134,7 +134,7 @@ def main():
         setup.confirm('Open the official launcher installer now? Its agreement is yours to review and accept.')
         with (DATA/'official-installer.log').open('a') as output:
             (DATA/'official-installer.log').chmod(0o600)
-            subprocess.Popen([config['wine'],str(DATA/'dotnet31-runtime/dotnet.exe'),'exec','Launcher.Installer.dll'],cwd=DATA/'installer-net3132',env=setup.wine_env(config),stdout=output,stderr=output)
+            subprocess.Popen([config['wine'],str(DATA/'dotnet31-runtime/dotnet.exe'),'exec','Launcher.Installer.dll'],cwd=setup.installer_directory(DATA, installer),env=setup.wine_env(config),stdout=output,stderr=output)
         setup.prompt('Wait for Inn.games installation to finish, then click I\'ve Finished here. A blank runtime window may appear. Use this Mac app instead of the Windows desktop shortcut.','continue')
         if not runner.is_file() or not launcher.is_file():raise RuntimeError('The official launcher is not installed yet. Complete its installer, then reopen the app.')
     if CONFIG.exists():shutil.copyfile(CONFIG,DATA/('config.previous-'+str(time.time_ns())+'.json'))

@@ -85,9 +85,9 @@ def execute(args, data):
         cache.mkdir(exist_ok=True)
         key = 'purple_installer' if args.profile == 'purple-na' else '4game_installer'
         item = install.MANIFEST[key]
-        installer = args.installer.expanduser().resolve() if args.installer else install.fetch(item, cache)
         install.stage('Verify official installer', region.launcher)
-        install.verify(installer, item)
+        selected = args.installer.expanduser() if args.installer else None
+        installer = install.fetch_publisher(item, cache, selected)
         install.stage('Prepare Windows profile', region.locale)
         subprocess.run([config['wine'], 'wineboot', '-u'], env=env, check=True, timeout=180)
         if config.get('runtime_profile') == 'metal-no-audio-v1':
@@ -124,4 +124,5 @@ if __name__ == '__main__':
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        install.event('failed', message=str(exc))
         sys.exit(f'Regional launcher stopped: {exc}')

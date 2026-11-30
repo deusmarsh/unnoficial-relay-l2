@@ -8,6 +8,8 @@ Follow the [quick start](README.md#quick-start) to set up and launch the alpha.
 Setup downloads pinned dependencies, builds the Wine patches, and creates an
 isolated Metal environment with x87 audio in `.local-metal-audio-v2/`.
 Requires Apple Silicon, macOS 15.4+, developer tools and Rosetta. Setup downloads a private Rust toolchain and builds the patched renderer. Allow several GB for the build, plus the game. It writes `config.local.json` automatically.
+Launcher installers are downloaded from the publisher and checked against its signing identity. If the download link fails, setup offers the official download page and a file picker. New signed versions can be used when their format is compatible.
+
 The console shows the steps for your selected launcher. Complete publisher prompts and sign-in in the official window. The standalone macOS setup app retains its own wizard.
 
 Repeating setup reuses completed preparation. For a preparation run that stops

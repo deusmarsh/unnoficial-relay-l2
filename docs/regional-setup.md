@@ -22,7 +22,7 @@ For Inn.games use `./dev run`. For 4game use `python3 regional.py run 4game-ru`.
 For Inn.games, use the existing [source installer](../INSTALL.md) or run `python3 regional.py setup inn-games-eu`. For 4game and PURPLE, build the pinned runtime in a fresh directory first. Reserve space for the runtime, its build tools and the separate game download (around 40 GB).
 
 ```sh
-python3 install.py --prepare-only --work-dir .local-regional-runtime
+python3 install.py --prepare-only --regional-runtime --work-dir .local-regional-runtime
 ```
 
 After the runtime checks pass, select one profile below. An existing verified source runtime can also be supplied with `--runtime`. Each regional Windows prefix is created from scratch under `.regional`. Publisher sign-in, agreements, game selection and gameplay take place in the official windows.
@@ -34,7 +34,7 @@ python3 regional.py setup 4game-ru --runtime .local-regional-runtime/config.prep
 python3 regional.py run 4game-ru
 ```
 
-Select **Lineage 2 Legacy** in the 4game catalogue for the gameplay acceptance test. The publisher's installation folder may read **LineageII Classic**. To reuse the reference installer download, add `--installer /path/to/4game-Setup.exe` during setup. Its pinned hash is checked before Wine starts.
+Select **Lineage 2 Legacy** in the 4game catalogue for the gameplay acceptance test. The publisher's installation folder may read **LineageII Classic**. To reuse the reference installer download, add `--installer /path/to/4game-Setup.exe` during setup. Setup checks the publisher signature before Wine starts.
 
 ## PURPLE
 

@@ -32,8 +32,9 @@
   "installer": {
     "url": "https://cdn.4game.com/new4game/global/web-installer/LineageII-eu-Setup.exe",
     "file": "LineageII-eu-Setup.exe",
-    "sha256": "566c5a7b17268bee1ea62dddaf0ebccdcb72c9358bc90cc0689c6abd9d901113",
-    "bundle_entries": 564
+    "download_page": "https://eu.4game.com/lineage2/",
+    "publisher": "Innova Intellectual Properties S.à r.l.",
+    "country": "LU"
   },
   "python": {
     "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.12.16%2B20261110-aarch64-apple-darwin-install_only_stripped.tar.gz",
@@ -92,7 +93,9 @@
   "purple_installer": {
     "url": "https://gs-purple-inst.download.ncupdate.com/Purple/PURPLE_Installer_2_26_1109_12.exe",
     "file": "PURPLE_Installer_2_26_1109_12.exe",
-    "sha256": "1923d014b040ac68456fd5a5afda7c9174e2376aedb79edbb770038275ec90de"
+    "download_page": "https://purple.plaync.com/download?locale=en-US",
+    "publisher": "NC Corporation",
+    "country": "KR"
   },
   "dotnet40": {
     "url": "https://download.microsoft.com/download/9/5/A/95A9616B-7A37-4AF6-BC36-D6EA96C8DAAE/dotNetFx40_Full_x86_x64.exe",
@@ -107,6 +110,8 @@
   "4game_installer": {
     "url": "https://cdn.4game.ru/new4game/cis/web-installer/4game-Setup.exe?gameKey=forgame-ru",
     "file": "4game-Setup.exe",
-    "sha256": "ecd6fe8ccef5e678815bb9f426f778a7c23c6ea745ffbe4df526f49b33b637ea"
+    "download_page": "https://ru.4game.ru/",
+    "publisher": "Innova Distribution LLC",
+    "country": "RU"
   }
 }
