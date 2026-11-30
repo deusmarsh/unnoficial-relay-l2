@@ -135,8 +135,15 @@ def fetch_publisher(item, cache, selected=None):
 
 
 def download(item, target):
-    run(['/usr/bin/curl', '--fail', '--location', '--retry', '3', '--proto', '=https',
-         '--proto-redir', '=https', '--tlsv1.2', '--output', target, item['url']])
+    curl = ['/usr/bin/curl', '--fail', '--location', '--retry', '3', '--proto', '=https',
+            '--proto-redir', '=https', '--tlsv1.2', '--output', target]
+    try:
+        run([*curl, item['url']])
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode not in (22, 56) or 'github_asset_url' not in item:
+            raise
+        print('Retrying the download by GitHub release asset ID.', flush=True)
+        run([*curl, '--header', 'Accept: application/octet-stream', item['github_asset_url']])
 
 
 def fetch(item, cache):

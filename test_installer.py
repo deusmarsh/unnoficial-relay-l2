@@ -53,6 +53,23 @@ class InstallerChecks(unittest.TestCase):
                     self.assertEqual(target.read_bytes(), b'previous build')
                 else:
                     self.assertEqual(setup.fetch(item, self.root).read_bytes(), payload)
+    def test_renamed_github_asset_uses_id_and_verifies_download(self):
+        item = dict(setup.MANIFEST['support'], sha256=hashlib.sha256(b'archive').hexdigest())
+        for payload in (b'wrong file', b'archive'):
+            def respond(command):
+                if command[-1] == item['url']:
+                    raise subprocess.CalledProcessError(22, command)
+                self.assertEqual(command[-3:], ['--header', 'Accept: application/octet-stream',
+                                                item['github_asset_url']])
+                Path(command[command.index('--output') + 1]).write_bytes(payload)
+            with patch.object(setup, 'run', side_effect=respond):
+                if payload == b'wrong file':
+                    with self.assertRaisesRegex(RuntimeError, 'Checksum mismatch'):
+                        setup.fetch(item, self.root)
+                    self.assertFalse((self.root / item['file']).exists())
+                else:
+                    self.assertEqual(setup.fetch(item, self.root).read_bytes(), payload)
+
     def test_missing_publisher_link_uses_selected_file(self):
         item = {'file': 'launcher.exe', 'publisher': 'Publisher', 'url': 'https://example.invalid/'}
         selected = self.root / 'New Version.exe'
