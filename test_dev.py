@@ -57,7 +57,7 @@ class RegionalConsoleChecks(unittest.TestCase):
                       "raise SystemExit(0 if input() == 'y' else 1)")
             with patch('builtins.input', return_value='y'):
                 console.run('Setup', [sys.executable, '-c', script], '')
-            self.assertFalse(console.stages[0].expanded)
+            self.assertEqual([s.name for s in console.stages], ['Runtime'])
             self.assertEqual(console.stages[-1].status, 'Done')
 
 

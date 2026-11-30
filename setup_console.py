@@ -88,8 +88,11 @@ class Console:
             return None
         height, width = screen.getmaxyx()
         screen.erase()
-        rows = [(self.title, curses.A_BOLD)]
+        rows = []
+        focus_row = 0
         for i, stage in enumerate(self.stages):
+            if i == self.focus:
+                focus_row = len(rows)
             marker = '▾' if stage.expanded else '▸'
             rows.append((f'{marker} {stage.name}  ·  {stage.status}',
                          curses.A_BOLD if i == self.focus else curses.A_NORMAL))
@@ -98,8 +101,10 @@ class Console:
                     rows.extend(('    ' + s, curses.A_DIM)
                                 for s in textwrap.wrap(line, max(8, width - 6)))
         footer = textwrap.wrap(prompt or '↑↓ select   Space expand/collapse', max(8, width - 2))
-        available = max(1, height - len(footer) - 1)
-        for y, (s, style) in enumerate(rows[-available:]):
+        available = max(0, height - len(footer) - 2)
+        top = min(focus_row, max(0, len(rows) - available))
+        screen.addnstr(0, 0, self.title, max(1, width - 1), curses.A_BOLD)
+        for y, (s, style) in enumerate(rows[top:top + available], 1):
             screen.addnstr(y, 0, s, max(1, width - 1), style)
         for y, line in enumerate(footer[:height-1], max(0, height-len(footer))):
             screen.addnstr(y, 0, line, max(1, width - 1))
@@ -131,6 +136,7 @@ class Console:
         with tempfile.TemporaryFile() as out:
             offset = 0
             pending = b''
+            first_stage = True
             with subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE, stdout=out,
                                   stderr=subprocess.STDOUT, start_new_session=True) as child:
                 try:
@@ -149,13 +155,16 @@ class Console:
                             if line.startswith(EVENT):
                                 event = json.loads(line[len(EVENT):])
                                 if event['kind'] == 'stage':
+                                    if first_stage:
+                                        self.stages.pop()
+                                        first_stage = False
                                     self.stage(event['title'], event.get('detail', ''))
                                 elif event['kind'] == 'prompt':
                                     answer = self.respond(event)
                                     child.stdin.write((answer + '\n').encode())
                                     child.stdin.flush()
                             elif line.startswith('Verified: '):
-                                self.stages[-1].details[:] = [line]
+                                self.stages[-1].details.append(line)
                         if code is not None and not data:
                             if pending:
                                 self.log.write(pending)
