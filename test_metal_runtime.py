@@ -58,6 +58,21 @@ class MetalRuntimeChecks(unittest.TestCase):
                 (root/'dependencies.json').write_text(json.dumps(manifest))
                 self.assertFalse(dev.runtime_matches(value))
 
+    def test_cached_rust_requires_host_tools_and_x64_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cargo = Path(folder)
+            (cargo / 'bin').mkdir()
+            for name in ('rustup', 'cargo'):
+                (cargo / 'bin' / name).touch()
+            installed = [tool + '-aarch64-apple-darwin' for tool in ('cargo', 'rustc', 'rust-std', 'llvm-tools')]
+            with patch.object(metal_runtime.subprocess, 'run') as probe:
+                probe.return_value.returncode = 0
+                probe.return_value.stdout = '\n'.join(installed)
+                self.assertFalse(metal_runtime.rust_components_ready(cargo, '1.99.0', {}))
+                probe.return_value.stdout += '\nrust-std-x86_64-apple-darwin'
+                self.assertTrue(metal_runtime.rust_components_ready(cargo, '1.99.0', {}))
+                self.assertIn('1.99.0', probe.call_args.args[0])
+
     def test_default_build_selects_both_fixes_and_verifies_cached_renderer(self):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder).resolve()
