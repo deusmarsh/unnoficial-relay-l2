@@ -92,8 +92,14 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
     from runtime_environment import wine_environment
     env = wine_environment(config)
     tasks = running_images(host, env)
-    restarting = args.restart or args.finish_setup
-    if restarting and tasks.intersection({'l2.exe', '4updater.exe'}):
+    switch_dir = prefix / 'drive_c/lineage-relay'
+    destination = switch_dir / switch_name
+    installer_opened = (config.get('distribution') == '4game-ru' and direct
+                        and bool(tasks.intersection({'launcher.exe', runner_name.lower()}))
+                        and not destination.exists() and not (switch_dir / 'cef-switches.txt').exists())
+    restarting = args.restart or args.finish_setup or installer_opened
+    protected = {'l2.exe', 'l2.bin', '4updater.exe', 'gamemanager.exe'}
+    if restarting and tasks.intersection(protected):
         raise RuntimeError('Close the game and let the update finish before restarting the launcher.')
     helper = HELPERS / 'NativeLauncherWindow.exe'
     if 'launcher.exe' in tasks and not restarting:
@@ -110,7 +116,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         # In particular, do not reload a page that may be downloading an update.
         print('Reusing the running launcher; game and update work are preserved.', flush=True)
         return
-    if tasks.intersection({'l2.exe', '4updater.exe', runner_name.lower()}) and not restarting:
+    if tasks.intersection(protected | {runner_name.lower()}) and not restarting:
         raise RuntimeError('A game, update or launcher startup is already running. Wait for it before opening another launcher.')
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     log = logs / f'stock-runner-{stamp}.log'
@@ -138,7 +144,6 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         subprocess.run([str(host), 'reg', 'add', BACKGROUND_KEY, '/v', 'LineageBackgroundApp',
                         '/t', 'REG_SZ', '/d', 'N' if direct else 'Y', '/f'], env=env,
                        stdout=output, stderr=output, check=True, timeout=30)
-        destination = prefix / 'drive_c/lineage-relay' / switch_name
         destination.parent.mkdir(exist_ok=True)
         shutil.copyfile(switch, destination)
         subprocess.run([str(host), 'taskkill', '/F', '/IM', 'winedbg.exe'], env=env,

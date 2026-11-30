@@ -76,13 +76,18 @@ class LaunchChecks(unittest.TestCase):
         (target / 'bin').mkdir(parents=True)
         (target / '4Game CIS.exe').touch()
         (target / 'bin/Launcher.exe').touch()
-        _, launch, recovery = self.invoke()
+        with self.assertRaisesRegex(RuntimeError, 'Close the game'):
+            self.invoke(images=('launcher.exe', '4updater.exe'))
+        calls, launch, recovery = self.invoke(images=('launcher.exe',), background='Y')
+        self.assertIn([str(self.wine.resolve()), 'taskkill', '/F', '/IM', 'Launcher.exe'], calls)
         command = launch.call_args.args[0]
         self.assertEqual(command[1], str(target / '4Game CIS.exe'))
         self.assertIn('ru-RU', command)
         env = launch.call_args.kwargs['env']
         self.assertEqual((env['LANG'], env['LC_ALL']), ('ru_RU.UTF-8', 'ru_RU.UTF-8'))
         recovery.assert_called_once_with('launcher.ru.4game.com')
+        _, relaunch, _ = self.invoke(images=('launcher.exe',))
+        relaunch.assert_not_called()
 
     def test_direct_default_uses_tested_switches_and_foreground_launcher(self):
         calls, launch, recovery = self.invoke()
@@ -119,7 +124,7 @@ class LaunchChecks(unittest.TestCase):
 
     def test_restart_and_setup_handoff_refuse_live_game_or_update(self):
         for flag in ('--restart', '--finish-setup'):
-            for image in ('l2.exe', '4updater.exe'):
+            for image in ('l2.exe', 'l2.bin', '4updater.exe', 'gamemanager.exe'):
                 with self.subTest(flag=flag, image=image), self.assertRaisesRegex(RuntimeError, 'Close the game'):
                     self.invoke((flag,), images=('launcher.exe', image))
 
