@@ -39,6 +39,19 @@ class InstallerChecks(unittest.TestCase):
         path = self.root / 'asset'; path.write_bytes(b'expected')
         with patch.object(setup, 'run', side_effect=AssertionError('No download allowed')):
             self.assertEqual(setup.fetch({'file':'asset','sha256':hashlib.sha256(b'expected').hexdigest()}, self.root), path)
+    def test_refreshes_old_cache_only_after_download_matches(self):
+        target = self.root / 'launcher.exe'
+        target.write_bytes(b'previous build')
+        item = {'file': target.name, 'url': 'https://example.invalid/launcher.exe',
+                'sha256': hashlib.sha256(b'current build').hexdigest()}
+        for payload in (b'unexpected build', b'current build'):
+            with patch.object(setup, 'run', side_effect=lambda cmd: Path(cmd[-2]).write_bytes(payload)):
+                if payload == b'unexpected build':
+                    with self.assertRaisesRegex(RuntimeError, 'Checksum mismatch'):
+                        setup.fetch(item, self.root)
+                    self.assertEqual(target.read_bytes(), b'previous build')
+                else:
+                    self.assertEqual(setup.fetch(item, self.root).read_bytes(), payload)
     def test_extract_rejects_parent_traversal(self):
         path = self.archive([('../escape',None)])
         with self.assertRaisesRegex(RuntimeError, 'Unsafe archive'):

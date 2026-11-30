@@ -30,7 +30,14 @@ def safe_path(root, name):
 
 def prepare(installer, runtime, target):
     original = installer.read_bytes()
-    if hashlib.sha256(original).hexdigest() not in (INSTALLER_SHA256, 'a478274ade8465c5da55b63dec15fb9f628d6b622615c2775d42a8f354d78cd0'):
+    current = json.loads(Path(__file__).with_name('dependencies.json').read_text())['installer']
+    bundle_sizes = {
+        INSTALLER_SHA256: 529,
+        'a478274ade8465c5da55b63dec15fb9f628d6b622615c2775d42a8f354d78cd0': 529,
+        current['sha256']: current['bundle_entries'],
+    }
+    expected_entries = bundle_sizes.get(hashlib.sha256(original).hexdigest())
+    if expected_entries is None:
         raise ValueError('Installer differs from the researched original')
     if hashlib.sha512(runtime.read_bytes()).hexdigest() != RUNTIME_SHA512:
         raise ValueError('Runtime does not match Microsoft release metadata')
@@ -59,7 +66,7 @@ def prepare(installer, runtime, target):
                 return stream.read(length).decode('utf-8')
 
     major, minor, count = read('<IIi')
-    if (major, minor) != (1, 0) or count != 529:
+    if (major, minor) != (1, 0) or count != expected_entries:
         raise ValueError('Unexpected bundle layout')
     string()
     for _ in range(count):

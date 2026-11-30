@@ -32,7 +32,8 @@
   "installer": {
     "url": "https://cdn.4game.com/new4game/global/web-installer/LineageII-eu-Setup.exe",
     "file": "LineageII-eu-Setup.exe",
-    "sha256": "a478274ade8465c5da55b63dec15fb9f628d6b622615c2775d42a8f354d78cd0"
+    "sha256": "566c5a7b17268bee1ea62dddaf0ebccdcb72c9358bc90cc0689c6abd9d901113",
+    "bundle_entries": 564
   },
   "python": {
     "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.12.16%2B20261110-aarch64-apple-darwin-install_only_stripped.tar.gz",
@@ -106,6 +107,6 @@
   "4game_installer": {
     "url": "https://cdn.4game.ru/new4game/cis/web-installer/4game-Setup.exe?gameKey=forgame-ru",
     "file": "4game-Setup.exe",
-    "sha256": "6726cb351c03549309796973bf1f8f0cf9db3764afda41ab742ee86dceb28531"
+    "sha256": "ecd6fe8ccef5e678815bb9f426f778a7c23c6ea745ffbe4df526f49b33b637ea"
   }
 }

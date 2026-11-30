@@ -72,20 +72,23 @@ def digest(path, algorithm):
     return h.hexdigest()
 
 
-def verify(path, item):
+def matches_checksum(path, item):
     algorithm = 'sha512' if 'sha512' in item else 'sha256'
-    if digest(path, algorithm) != item[algorithm]:
+    return digest(path, algorithm) == item[algorithm]
+
+
+def verify(path, item):
+    if not matches_checksum(path, item):
         raise RuntimeError('Checksum mismatch: ' + path.name + '. No downloaded code was run. Upstream may have changed; do not bypass this check.')
 
 
 def fetch(item, cache):
     target = cache / item['file']
-    if not target.is_file():
+    if not target.is_file() or not matches_checksum(target, item):
         partial = target.with_name(target.name + '.partial')
         run(['/usr/bin/curl', '--fail', '--location', '--retry', '3', '--proto', '=https', '--tlsv1.2', '--output', partial, item['url']])
         verify(partial, item)
         partial.replace(target)
-    verify(target, item)
     print('Verified: ' + target.name, flush=True)
     return target
 
