@@ -12,6 +12,7 @@ import socket
 import subprocess
 import time
 
+from regional_profiles import distribution
 from app_paths import DATA, CONFIG, HELPERS
 from launcher_startup import finish_loading
 from prepare_game_fonts import prepare_game_fonts
@@ -50,7 +51,9 @@ def main():
         parser.error('Create config.local.json using config.example.json first.')
     config = json.loads(CONFIG.read_text())
     prefix = Path(config['prefix']).expanduser().resolve()
-    install = prefix / 'drive_c/Program Files (x86)/Innova/4game_global'
+    region = distribution(config)
+    runner = prefix / 'drive_c/Program Files (x86)' / region.runner
+    install = runner.parent
     host = Path(config['wine']).expanduser().resolve()
     server = Path(config['wineserver']).expanduser().resolve()
     direct = args.display == 'direct'
@@ -58,11 +61,11 @@ def main():
     # The single-file runner reassembles arguments without quoting. Use a Windows
     # path with no spaces, even when the configured prefix has spaces in its path.
     switch_name = 'cef-direct-window.txt' if direct else 'cef-switches.txt'
-    command = [str(host), str(install / 'Inn.games.exe'), '/e', 'prod', '/l', 'en-US']
+    command = [str(host), str(runner), '/e', 'prod', '/l', region.locale]
     if direct or args.debug:
         command.append('/d')
     command += ['/sw', 'C:\\lineage-relay\\' + switch_name]
-    for file in (host, server, install / 'Inn.games.exe', install / 'bin/Launcher.exe'):
+    for file in (host, server, runner, install / 'bin/Launcher.exe'):
         if not file.is_file():
             parser.error(f'Missing file: {file}')
     if args.check_layout:
@@ -81,14 +84,22 @@ def main():
 
 
 def launch(args, config, prefix, install, host, command, switch, switch_name, logs):
+    region = distribution(config)
+    runner_name = Path(region.runner).name
     direct = args.display == 'direct'
     prepare_game_fonts(prefix)
     prepare_updater_ca(install / 'bin')
     from runtime_environment import wine_environment
     env = wine_environment(config)
     tasks = running_images(host, env)
-    restarting = args.restart or args.finish_setup
-    if restarting and tasks.intersection({'l2.exe', '4updater.exe'}):
+    switch_dir = prefix / 'drive_c/lineage-relay'
+    destination = switch_dir / switch_name
+    installer_opened = (config.get('distribution') == '4game-ru' and direct
+                        and bool(tasks.intersection({'launcher.exe', runner_name.lower()}))
+                        and not destination.exists() and not (switch_dir / 'cef-switches.txt').exists())
+    restarting = args.restart or args.finish_setup or installer_opened
+    protected = {'l2.exe', 'l2.bin', '4updater.exe', 'gamemanager.exe'}
+    if restarting and tasks.intersection(protected):
         raise RuntimeError('Close the game and let the update finish before restarting the launcher.')
     helper = HELPERS / 'NativeLauncherWindow.exe'
     if 'launcher.exe' in tasks and not restarting:
@@ -105,7 +116,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         # In particular, do not reload a page that may be downloading an update.
         print('Reusing the running launcher; game and update work are preserved.', flush=True)
         return
-    if tasks.intersection({'l2.exe', '4updater.exe', 'inn.games.exe'}) and not restarting:
+    if tasks.intersection(protected | {runner_name.lower()}) and not restarting:
         raise RuntimeError('A game, update or launcher startup is already running. Wait for it before opening another launcher.')
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     log = logs / f'stock-runner-{stamp}.log'
@@ -115,7 +126,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         output.flush()
         if restarting:
             # No /T, wineserver -k, explorer kill, or game process termination.
-            for name in ('Inn.games.exe', 'Launcher.exe', 'CefSharp.BrowserSubprocess.exe'):
+            for name in (runner_name, 'Launcher.exe', 'CefSharp.BrowserSubprocess.exe'):
                 result = subprocess.run([str(host), 'taskkill', '/F', '/IM', name], env=env,
                                         stdout=output, stderr=output, timeout=30)
                 if result.returncode not in (0, 128):
@@ -133,7 +144,6 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         subprocess.run([str(host), 'reg', 'add', BACKGROUND_KEY, '/v', 'LineageBackgroundApp',
                         '/t', 'REG_SZ', '/d', 'N' if direct else 'Y', '/f'], env=env,
                        stdout=output, stderr=output, check=True, timeout=30)
-        destination = prefix / 'drive_c/lineage-relay' / switch_name
         destination.parent.mkdir(exist_ok=True)
         shutil.copyfile(switch, destination)
         subprocess.run([str(host), 'taskkill', '/F', '/IM', 'winedbg.exe'], env=env,
@@ -147,7 +157,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         with log.open('a') as output:
             import contextlib
             with contextlib.redirect_stdout(output):
-                finish_loading()
+                finish_loading(region.page_host)
 
 
 if __name__ == '__main__':

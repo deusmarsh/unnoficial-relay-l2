@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 
 from runtime_environment import METAL_PROFILE
@@ -116,6 +117,21 @@ def install_prefix(config, setup):
                    '/d', 'native,builtin', '/f'], env=env, timeout=60)
 
 
+def rust_components_ready(cargo, version, env):
+    """Inspect the private toolchain for this build before contacting rustup."""
+    rustup = cargo / 'bin/rustup'
+    if not rustup.is_file() or not (cargo / 'bin/cargo').is_file():
+        return False
+    check = subprocess.run([rustup, 'component', 'list', '--toolchain', version, '--installed'],
+                           env=dict(env, RUSTUP_AUTO_INSTALL='0'), capture_output=True, text=True,
+                           timeout=30)
+    host = 'aarch64-apple-darwin'
+    components = set(check.stdout.splitlines())
+    required = {f'cargo-{host}', f'rustc-{host}', f'rust-std-{host}', 'rust-std-x86_64-apple-darwin'}
+    llvm = {f'llvm-tools-{host}', f'llvm-tools-preview-{host}'}
+    return check.returncode == 0 and required <= components and bool(llvm & components)
+
+
 def source_defaults(work, config, archives, setup):
     """Stage the two validated components before Wine starts in a new setup."""
     import material_fix
@@ -142,9 +158,12 @@ def source_defaults(work, config, archives, setup):
         installer = archives['rustup_init']
         installer.chmod(0o755)
         stable = manifest['metal_renderer_source']['rust_stable']
-        setup.run([installer, '-y', '--no-modify-path', '--profile', 'minimal',
-                   '--default-toolchain', stable, '--component', 'llvm-tools-preview',
-                   '--target', 'x86_64-apple-darwin'], env=env)
+        if rust_components_ready(cargo, stable, env):
+            print(f'Reusing Rust {stable} with the required host tools and x86-64 target.', flush=True)
+        else:
+            setup.run([installer, '-y', '--no-modify-path', '--profile', 'minimal',
+                       '--default-toolchain', stable, '--component', 'llvm-tools-preview',
+                       '--target', 'x86_64-apple-darwin'], env=env)
         native = material_fix.build_library(config, work / 'material-build',
                                              archives['metal_renderer_source'], cargo, rustup, test_tools=False)
         with tempfile.TemporaryDirectory(dir=work) as tmp:

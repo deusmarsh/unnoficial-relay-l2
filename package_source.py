@@ -5,6 +5,14 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 FILES = (
+    'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
+    'docs/regional-setup.md',
+    'docs/experiments/2026-11-29-regional-clients/README.md',
+    'docs/experiments/2026-11-29-regional-clients/legacy-quest-complete.jpg',
+    'docs/experiments/2026-11-29-regional-clients/legacy-class-change.jpg',
+    'docs/experiments/2026-11-29-regional-clients/4game-before-handoff.jpg',
+    'docs/experiments/2026-11-29-regional-clients/4game-after-handoff.jpg',
+    'docs/experiments/2026-11-29-regional-clients/purple-after-exit.jpg',
     'docs/experiments/2026-11-21-material-fix/README.md',
     'docs/experiments/2026-11-21-material-fix/before.png',
     'docs/experiments/2026-11-21-material-fix/after.png',

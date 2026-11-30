@@ -1,5 +1,7 @@
 # Installation
 
+[Regional source setup and validation status](docs/regional-setup.md) covers Inn.games, 4game and PURPLE.
+
 ## Source alpha
 
 Follow the [quick start](README.md#quick-start) to set up and launch the alpha.
