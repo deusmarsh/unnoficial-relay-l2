@@ -32,15 +32,20 @@ RESULTS = {
 }
 
 
+def launcher_details(key):
+    yield ACCOUNTS[key]
+    for game, playable, detail in RESULTS[key]:
+        mark = '✓' if playable else '–'
+        yield f'{game}   ✓ Launcher opens   ✓ Game starts   {mark} Playable'
+        yield detail
+
+
 def menu():
     print('Lineage II  /  Choose a launcher')
     print('Observed on Apple Silicon   ✓ confirmed   – unconfirmed\n')
     for i, (key, region) in enumerate(PROFILES.items(), 1):
         print(f'{i}. {region.launcher}  ·  {region.territory}')
-        print('   ' + ACCOUNTS[key])
-        for game, playable, detail in RESULTS[key]:
-            mark = '✓' if playable else '–'
-            print(f'   {game}   ✓ Launcher opens   ✓ Game starts   {mark} Playable')
+        for detail in launcher_details(key):
             print('   ' + detail)
         print()
 
@@ -69,6 +74,15 @@ class Console:
         self.stages = []
         self.focus = 0
         if screen:
+            self.accent = curses.A_BOLD
+            try:
+                curses.curs_set(0)
+                if curses.has_colors():
+                    curses.use_default_colors()
+                    curses.init_pair(1, curses.COLOR_CYAN, -1)
+                    self.accent |= curses.color_pair(1)
+            except curses.error:
+                pass
             screen.keypad(True)
             screen.timeout(150)
 
@@ -88,26 +102,40 @@ class Console:
             return None
         height, width = screen.getmaxyx()
         screen.erase()
+        def write(y, x, label, style):
+            if 0 <= y < height and x < width - 1:
+                screen.addnstr(y, x, label, width - x - 1, style)
+
         rows = []
         focus_row = 0
         for i, stage in enumerate(self.stages):
             if i == self.focus:
                 focus_row = len(rows)
-            marker = '▾' if stage.expanded else '▸'
-            rows.append((f'{marker} {stage.name}  ·  {stage.status}',
-                         curses.A_BOLD if i == self.focus else curses.A_NORMAL))
+            marker = '▾ ' if stage.expanded else '▸ '
+            rows.append((i, marker + stage.name, stage.status))
             if stage.expanded:
-                for line in stage.details:
-                    rows.extend(('    ' + s, curses.A_DIM)
-                                for s in textwrap.wrap(line, max(8, width - 6)))
-        footer = textwrap.wrap(prompt or '↑↓ select   Space expand/collapse', max(8, width - 2))
-        available = max(0, height - len(footer) - 2)
-        top = min(focus_row, max(0, len(rows) - available))
-        screen.addnstr(0, 0, self.title, max(1, width - 1), curses.A_BOLD)
-        for y, (s, style) in enumerate(rows[top:top + available], 1):
-            screen.addnstr(y, 0, s, max(1, width - 1), style)
-        for y, line in enumerate(footer[:height-1], max(0, height-len(footer))):
-            screen.addnstr(y, 0, line, max(1, width - 1))
+                for detail in stage.details:
+                    rows.extend((None, line, '') for line in textwrap.wrap(detail, max(1, width - 6)))
+        footer = textwrap.wrap(prompt or '↑↓ select   Space expand/collapse', max(1, width - 2))
+        space = max(0, height - len(footer) - 3)
+        top = min(focus_row, max(0, len(rows) - space))
+        write(0, 1, self.title, curses.A_BOLD)
+        for y, (index, label, status) in enumerate(rows[top:top + space], 2):
+            if index is None:
+                write(y, 5, label, curses.A_NORMAL)
+                continue
+            style = self.accent if index == self.focus else curses.A_BOLD
+            if index == self.focus:
+                write(y, 1, '›', style)
+            right = min(53, width - 1)
+            room = right - 4 - len(status)
+            if status and room >= 5:
+                write(y, right - len(status), status, style)
+                if len(label) > room:
+                    label = label[:room - 1] + '…'
+            write(y, 3, label, style)
+        for y, line in enumerate(footer, min(len(rows) + 3, max(0, height - len(footer)))):
+            write(y, 1, line, curses.A_DIM)
         screen.refresh()
         key = screen.getch()
         if key in (curses.KEY_DOWN, curses.KEY_UP):
@@ -116,6 +144,23 @@ class Console:
             stage = self.stages[self.focus]
             stage.expanded = not stage.expanded
         return key
+
+    def choose_launcher(self):
+        keys = list(PROFILES)
+        for key in keys:
+            profile = PROFILES[key]
+            self.stages.append(Stage(profile.launcher, '', [profile.territory, *launcher_details(key)],
+                                     expanded=key == keys[0]))
+        while True:
+            previous = self.focus
+            key = self.draw('↑↓ select   Space details   Enter continue   Q close')
+            if key in (10, 13, curses.KEY_ENTER):
+                return keys[self.focus]
+            if key in (27, ord('q'), ord('Q')):
+                raise SystemExit(0)
+            if previous != self.focus:
+                self.stages[previous].expanded = False
+                self.stages[self.focus].expanded = True
 
     def respond(self, event):
         confirm = event['response'] == 'confirm'
@@ -217,10 +262,17 @@ def main():
     parser.add_argument('--work-dir', type=Path, default=ROOT / '.local-metal-audio-v2')
     parser.add_argument('--installer', type=Path, help='Use a cached regional publisher installer')
     args = parser.parse_args()
-    menu()
     if args.list:
+        menu()
         return
-    profile = args.profile or choose()
+    interactive = sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get('TERM', 'dumb') != 'dumb'
+    profile = args.profile
+    if not profile:
+        if interactive:
+            profile = curses.wrapper(lambda screen: Console(screen, 'Lineage II  /  Choose a launcher', None).choose_launcher())
+        else:
+            menu()
+            profile = choose()
     from bootstrap_setup import ensure_prerequisites
     ensure_prerequisites()
     os.umask(0o077)
@@ -230,7 +282,7 @@ def main():
         def start(screen=None):
             setup(Console(screen, 'Lineage II  /  ' + PROFILES[profile].launcher, log), profile, args)
         try:
-            if sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get('TERM', 'dumb') != 'dumb':
+            if interactive:
                 curses.wrapper(start)
             else:
                 start()
