@@ -89,7 +89,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
     direct = args.display == 'direct'
     prepare_game_fonts(prefix)
     prepare_updater_ca(install / 'bin')
-    from runtime_environment import wine_environment
+    from runtime_environment import configure_launcher_display, wine_environment
     env = wine_environment(config)
     tasks = running_images(host, env)
     switch_dir = prefix / 'drive_c/lineage-relay'
@@ -139,6 +139,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         if helper.is_file():
             subprocess.run([str(host), str(helper), '--background-setup'], env=env,
                            stdout=output, stderr=output, timeout=30, check=True)
+        configure_launcher_display(config, env)
         # Only the official launcher needs a foreground Mac application in direct
         # mode. Browser helpers and the Wine desktop shell stay in the background.
         subprocess.run([str(host), 'reg', 'add', BACKGROUND_KEY, '/v', 'LineageBackgroundApp',

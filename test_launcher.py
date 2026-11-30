@@ -96,10 +96,14 @@ class LaunchChecks(unittest.TestCase):
         self.assertEqual(command[-2:], ['/sw', r'C:\lineage-relay\cef-direct-window.txt'])
         switches = (self.prefix / 'drive_c/lineage-relay/cef-direct-window.txt').read_text().splitlines()
         self.assertEqual(switches, ['disable-gpu', 'disable-gpu-compositing',
-                                  'disable-accelerated-video-decode', 'force-device-scale-factor 1', 'in-process-gpu'])
+                                  'disable-accelerated-video-decode', 'in-process-gpu'])
         self.assertTrue(any(cmd[1:3] == ['reg', 'add'] and cmd[-2:] == ['N', '/f'] for cmd in calls))
         self.assertFalse(any('-k' in cmd or '/T' in cmd for cmd in calls))
         self.assertEqual(launch.call_args.kwargs['env']['WINEPREFIX'], str(self.prefix))
+        settings = [(cmd[5], cmd[9]) for cmd in calls if cmd[1:3] == ['reg', 'add']]
+        self.assertIn(('RetinaMode', 'Y'), settings)
+        self.assertIn(('Gotham SSm Medium', 'Arial'), settings)
+        self.assertEqual(settings.count(('LogPixels', '192')), 2)
         recovery.assert_called_once()
         self.font_preparation.assert_called_once_with(self.prefix)
         self.ca_preparation.assert_called_once_with(self.install / 'bin')
