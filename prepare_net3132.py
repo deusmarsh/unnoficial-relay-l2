@@ -16,7 +16,6 @@ import struct
 import zipfile
 from prepare_updater_ca import prepare_updater_ca
 
-INSTALLER_SHA256 = 'f9606fbcd2adf2339a2d8d78ea13d2bf2d7f08d1f9537958b0feeda770d888c0'
 RUNTIME_SHA512 = '3cddda423359bc178dd5df8695a0b98c69c39ce846d53c316eda1436837147ba863ab01a606c72c9fae47fb82890a69a3c1916b1c4fdc1590c7113026617cf09'
 BUNDLE_SIGNATURE = bytes.fromhex('8b1202b96a612038727b930214d7a03213f5b9e6efae3318ee3b2dce24b36aae')
 
@@ -30,15 +29,11 @@ def safe_path(root, name):
 
 def prepare(installer, runtime, target):
     original = installer.read_bytes()
-    if hashlib.sha256(original).hexdigest() not in (INSTALLER_SHA256, 'a478274ade8465c5da55b63dec15fb9f628d6b622615c2775d42a8f354d78cd0'):
-        raise ValueError('Installer differs from the researched original')
+    current = json.loads(Path(__file__).with_name('dependencies.json').read_text())['installer']
+    from publisher_installer import verify_publisher
+    verify_publisher(io.BytesIO(original), current, installer.parent / 'publisher-verifier')
     if hashlib.sha512(runtime.read_bytes()).hexdigest() != RUNTIME_SHA512:
         raise ValueError('Runtime does not match Microsoft release metadata')
-    marker = target / 'PREPARED-BY-LINEAGE-MAC-LAB'
-    if target.exists() and any(target.iterdir()) and not marker.is_file():
-        raise ValueError('Refusing to use a nonempty unowned output directory')
-    target.mkdir(parents=True, exist_ok=True)
-    marker.write_text('Installer runtime experiment; no success claimed.\n')
     signature = original.find(BUNDLE_SIGNATURE)
     if signature < 8:
         raise ValueError('Bundle signature missing')
@@ -59,15 +54,40 @@ def prepare(installer, runtime, target):
                 return stream.read(length).decode('utf-8')
 
     major, minor, count = read('<IIi')
-    if (major, minor) != (1, 0) or count != 529:
+    if (major, minor) != (1, 0) or not 0 < count <= 10000:
         raise ValueError('Unexpected bundle layout')
     string()
+    entries = {}
     for _ in range(count):
         offset, size = read('<qq')
         read('<B')
         name = string()
         if not (0 <= offset <= offset + size <= len(original)):
             raise ValueError('Invalid bundle range')
+        safe_path(target, name)
+        if name in entries:
+            raise ValueError('Duplicate installer bundle entry')
+        entries[name] = (offset, size)
+    required = {'Launcher.Installer.dll', 'Launcher.Installer.runtimeconfig.json',
+                'Launcher.Installer.deps.json', 'Launcher.Updater.Core.dll'}
+    if not required.issubset(entries):
+        raise ValueError('Incompatible Inn.games installer: expected launcher files are missing.')
+    def metadata(name):
+        start, length = entries[name]
+        return json.loads(original[start:start + length])
+    options = metadata('Launcher.Installer.runtimeconfig.json').get('runtimeOptions', {})
+    libraries = metadata('Launcher.Installer.deps.json').get('libraries', {})
+    frameworks = ('Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App')
+    if options.get('tfm') != 'netcoreapp3.1' or not all(
+        'runtimepack.' + framework + '.Runtime.win-x86/3.1.7' in libraries for framework in frameworks
+    ):
+        raise ValueError('Incompatible Inn.games installer: expected the supported x86 .NET runtime.')
+    marker = target / 'PREPARED-BY-LINEAGE-MAC-LAB'
+    if target.exists() and any(target.iterdir()) and not marker.is_file():
+        raise ValueError('Refusing to use a nonempty unowned output directory')
+    target.mkdir(parents=True, exist_ok=True)
+    marker.write_text('Installer runtime experiment; no success claimed.\n')
+    for name, (offset, size) in entries.items():
         path = safe_path(target, name)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(original[offset:offset + size])

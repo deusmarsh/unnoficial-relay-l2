@@ -49,7 +49,7 @@ need the maintainer's chat history. Instructions and commands are shared with hu
   processes, edit another installation or silently switch the active environment.
 - Source setup and packaged setup share concepts but have different build paths.
   Do not require a DMG or packaged runtime for source development.
-- Dependencies remain pinned with verified hashes; do not bypass failed checks.
+- Runtime and verifier dependencies use pinned hashes. Official launcher installers require a verified Authenticode signature from the regional publisher.
 - Never commit config.local.json, prefixes, game/publisher files, account profiles,
   raw logs, downloaded runtimes, .app bundles, caches or private filesystem paths.
 - Original code is MIT; Wine-derived patches retain LGPL terms and provenance.

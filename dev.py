@@ -187,7 +187,7 @@ def main():
             extra += ['--work-dir', str(args.work_dir.expanduser().resolve())]
         if args.prepare_only:
             extra += ['--prepare-only']
-        script('bootstrap_setup.py', *extra)
+        script('bootstrap_setup.py' if args.prepare_only else 'setup_console.py', *extra)
     elif args.action == 'run':
         value = config()
         require_runtime(value)

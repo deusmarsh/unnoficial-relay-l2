@@ -2,9 +2,10 @@
 
 [![Source checks](https://github.com/deusmarsh/unnoficial-relay-l2/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/deusmarsh/unnoficial-relay-l2/actions/workflows/check.yml)
 
-An unofficial source alpha for running the Lineage II EU launcher and Windows
-game on Apple Silicon Macs through Wine. Developed with AI assistance and local
+An unofficial source installer for Inn.games (Innova Europe), 4game and PURPLE on Apple Silicon Macs through Wine. Developed with AI assistance and local
 testing. Independent of Innova and NCSoft.
+
+Open **Install.command** to choose a service. **4game → Lineage 2 Legacy** is the only edition with sustained gameplay confirmed in the regional tests. See [launcher, account and game results](docs/regional-setup.md).
 
 ## New milestone: sound and performance
 
@@ -64,11 +65,9 @@ On an Apple Silicon Mac with macOS 15.4 or later, clone or download this reposit
 Allow several GB for setup and roughly 41 GB for the game. Setup prompts for
 Apple's Command Line Tools and Rosetta if needed.
 
-1. Open **Develop.command** and choose **Set up / resume**, or run `./dev setup`.
-2. Setup builds the corrected Metal renderer and enables x87 audio.
-   Follow the setup wizard and complete the official publisher's installer.
-3. Choose **Run changed sources** or run `./dev run`. Sign in and download the
-   game in the official launcher.
+1. Open **Install.command** or run `./dev setup`. Choose the launcher for your region and account.
+2. Follow progress in Terminal. Use the arrow keys and Space to inspect completed steps. Finish the publisher's installer in its window.
+3. Sign in to the launcher and select your game. For the verified gameplay path choose **4game → Lineage 2 Legacy**. [Later launches](docs/regional-setup.md).
 
 Existing installations keep their configured runtime. To move to Metal, close the
 launcher/game and run `./dev setup`; the new default `.local-metal-audio-v2` directory

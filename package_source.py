@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 FILES = (
-    'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
+    'setup_console.py', 'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
     'docs/regional-setup.md',
     'docs/experiments/2026-11-29-regional-clients/README.md',
     'docs/experiments/2026-11-29-regional-clients/legacy-quest-complete.jpg',
@@ -46,7 +46,7 @@ FILES = (
     'docs/experiments/2026-11-20-audio-output/remaining-reconnect.png',
     '.github/pull_request_template.md', '.github/ISSUE_TEMPLATE/bug_report.md', '.github/workflows/check.yml',
     'test_bundle.py', 'AppPaths.swift', 'app_paths.py', 'install_bundle.py', 'build_bundle.py', 'extract_python_licenses.py',
-    'PROCESSES.md', 'TECHNICAL.md', 'SetupWizard.swift', 'bootstrap_setup.py', 'INSTALL.md', 'Install.command', 'install.py', 'dependencies.json', 'prepare_net3132.py',
+    'PROCESSES.md', 'TECHNICAL.md', 'SetupWizard.swift', 'bootstrap_setup.py', 'INSTALL.md', 'Install.command', 'install.py', 'dependencies.json', 'prepare_net3132.py', 'publisher_installer.py', 'publisher-verifier-wheels.json',
     'prepare_updater_ca.py', 'test_updater_ca.py', 'certificates/isrg-root-x1.pem', 'docs/updater-clean-installer.png',
     'GuardedMutexProbe.c', 'test_installer.py', 'prepare_game_fonts.py', 'test_game_fonts.py',
     'patches/winemac-background-app.patch', 'patches/sync.c.patch', 'patches/ntoskrnl.exe.spec.patch', 'patches/README.md',
