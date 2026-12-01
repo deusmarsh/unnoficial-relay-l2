@@ -2,7 +2,36 @@
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+from xml.dom import minidom
 
+def prepare_japanese_wpf_fallback(prefix):
+    """Extend Japanese WPF fallback lists in this private .NET Framework prefix."""
+    if not any(Path('/System/Library/Fonts').glob('*角* W3.ttc')):
+        return
+    framework_root = prefix / 'drive_c/windows/Microsoft.NET'
+    for path in framework_root.glob('Framework*/v4.0.30319/WPF/Fonts/GlobalUserInterface.CompositeFont'):
+        if prefix.resolve() not in path.resolve().parents:
+            continue
+        with minidom.parse(str(path)) as document:
+            changed = False
+            for mapping in document.getElementsByTagName('FontFamilyMap'):
+                if mapping.getAttribute('Language') != 'ja':
+                    continue
+                target = mapping.getAttribute('Target')
+                families = [name.strip() for name in target.split(',')]
+                if 'MS Gothic' in families and 'Hiragino Sans W3' not in families:
+                    mapping.setAttribute('Target', target + ', Hiragino Sans W3')
+                    changed = True
+            if changed:
+                with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
+                    pending = Path(out.name)
+                try:
+                    pending.write_bytes(document.toxml(encoding='utf-8'))
+                    pending.chmod(path.stat().st_mode & 0o777)
+                    pending.replace(path)
+                finally:
+                    pending.unlink(missing_ok=True)
 
 
 def winpath(path):
