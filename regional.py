@@ -90,10 +90,9 @@ def execute(args, data):
                         '/v', 'DisableHWAcceleration', '/t', 'REG_DWORD', '/d', '1', '/f'],
                        env=env, check=True, timeout=60)
         if args.profile == 'purple-na':
-            from purple_framework import framework, prepare_japanese_wpf_fallback
+            from purple_framework import framework
             archives = {k: install.fetch(install.MANIFEST[k], cache) for k in ('dotnet40', 'dotnet471')}
             framework(config, archives, data, install)
-            prepare_japanese_wpf_fallback(prefix)
         subprocess.run([config['wine'], 'reg', 'query', r'HKCU\Control Panel\International',
                         '/v', 'LocaleName'], env=env, check=True, timeout=60)
         if not runner.is_file():
@@ -107,8 +106,6 @@ def execute(args, data):
     if not runner.is_file():
         raise RuntimeError('Official launcher missing. Finish setup for this profile.')
     if args.profile == 'purple-na':
-        from purple_framework import prepare_japanese_wpf_fallback
-        prepare_japanese_wpf_fallback(prefix)
         configure_launcher_display(config, env)
         subprocess.run([config['wine'], str(runner)], cwd=runner.parent, env=env, check=True)
     else:
