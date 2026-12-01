@@ -11,3 +11,9 @@ On December 1, 2026, a 32-bit .NET Framework WPF probe in the Japanese PURPLE te
 | Hiragino Sans W3 (explicit control) | 準備中 | Hiragino Sans W3 | 2410, 3467, 2980 |
 
 The probe confirmed that WPF could read the host fonts in this Wine configuration. Automatic fallback produced missing glyphs for the two kanji samples even though an installed family covered them. The explicit family selection was a measurement in the probe. Actual font selection by individual launcher controls and other rendering engines was outside this test.
+
+## Automatic fallback trial in the Japanese test prefix
+
+Core Text selected the private family `.AppleJapaneseFont`. WPF did not enumerate that name. The trial resolved the underlying Core Graphics PostScript face to an installed macOS font collection and selected a public family from that collection. On this Mac the result was Hiragino Sans W4. The trial appended the resolved family to Japanese kanji entries in the two prefix-local WPF Global User Interface maps.
+
+A fresh WPF probe requesting either PURPLE's Pretendard resource or Global User Interface then resolved 開始 and 準備中 to the macOS W4 collection. The measured glyph IDs were 1417, 2205 and 2410, 3467, 2980 respectively. All five had previously been zero. ゲーム continued to use Arial Unicode. This verifies fallback in the standalone probe. Rendering inside a restarted launcher remains unverified.
