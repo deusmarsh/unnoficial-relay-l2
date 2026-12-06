@@ -6,6 +6,15 @@ An unofficial source alpha for running the Lineage II EU launcher and Windows
 game on Apple Silicon Macs through Wine. Developed with AI assistance and local
 testing. Independent of Innova and NCSoft.
 
+## Unified macOS installer (in development)
+
+| Region | Unified installer status |
+| --- | --- |
+| RU 4game Legacy | First release target. A clean installation and user sign-in on macOS are pending. |
+| Other regions | Existing source profiles remain available for development. Outside the first installer UI. |
+
+The intended flow starts in Finder. Relay will use an isolated Wine prefix and the official 4game installer. Users sign in with 4game and download the game there. The installer will offer a native desktop shortcut and a separate option to keep Relay in the Dock. The source setup below describes the existing alpha.
+
 ## New milestone: sound and performance
 
 **21 November 2026 — sound is back in the official client, and C4 became playable.**
