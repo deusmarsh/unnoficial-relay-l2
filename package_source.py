@@ -5,6 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 FILES = (
+    'unified/build.py', 'unified/Relay.swift', 'unified/prepare.sh',
     'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
     'docs/regional-setup.md',
     'docs/experiments/2026-11-29-regional-clients/README.md',
