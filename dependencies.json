@@ -106,6 +106,6 @@
   "4game_installer": {
     "url": "https://cdn.4game.ru/new4game/cis/web-installer/4game-Setup.exe?gameKey=forgame-ru",
     "file": "4game-Setup.exe",
-    "sha256": "6726cb351c03549309796973bf1f8f0cf9db3764afda41ab742ee86dceb28531"
+    "sha256": "ecd6fe8ccef5e678815bb9f426f778a7c23c6ea745ffbe4df526f49b33b637ea"
   }
 }
