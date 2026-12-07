@@ -11,7 +11,7 @@ import sys
 import install
 import metal_runtime
 from regional_profiles import PROFILES, distribution
-from runtime_environment import configure_launcher_display, wine_environment
+from runtime_environment import configure_game_dpi, configure_launcher_display, wine_environment
 
 ROOT = Path(__file__).resolve().parent
 
@@ -21,6 +21,7 @@ def main():
     parser.add_argument('action', choices=('list', 'setup', 'run'))
     parser.add_argument('profile', choices=PROFILES, nargs='?')
     parser.add_argument('--runtime', type=Path, help='Existing source runtime configuration')
+    parser.add_argument('--prebuilt-dir', type=Path, help='Prepare the pinned Wine runtime for 4game RU')
     parser.add_argument('--installer', type=Path, help='Previously downloaded official installer')
     parser.add_argument('--data', type=Path, default=ROOT / '.regional', help='Regional profile parent')
     args = parser.parse_args()
@@ -54,8 +55,12 @@ def execute(args, data):
         if config.get('distribution') != args.profile or Path(config['prefix']).resolve() != prefix:
             raise RuntimeError('The saved regional configuration belongs to another profile.')
     elif args.action == 'setup':
-        source = args.runtime or ROOT / 'config.local.json'
-        config = json.loads(source.expanduser().read_text())
+        if getattr(args, 'prebuilt_dir', None) and args.profile == '4game-ru':
+            from regional_runtime import prepare
+            config = prepare(args.prebuilt_dir.resolve())
+        else:
+            source = args.runtime or ROOT / 'config.local.json'
+            config = json.loads(source.expanduser().read_text())
         config.update(prefix=str(prefix), distribution=args.profile)
     else:
         raise RuntimeError('Run setup for this profile first.')
@@ -80,8 +85,12 @@ def execute(args, data):
         cache.mkdir(exist_ok=True)
         key = 'purple_installer' if args.profile == 'purple-na' else '4game_installer'
         item = install.MANIFEST[key]
-        installer = args.installer.expanduser().resolve() if args.installer else install.fetch(item, cache)
-        install.verify(installer, item)
+        if args.profile == '4game-ru':
+            from publisher_installer import fetch_installer
+            installer = fetch_installer(item, cache, args.installer)
+        else:
+            installer = args.installer.expanduser().resolve() if args.installer else install.fetch(item, cache)
+            install.verify(installer, item)
         subprocess.run([config['wine'], 'wineboot', '-u'], env=env, check=True, timeout=180)
         if config.get('runtime_profile') == 'metal-no-audio-v1':
             metal_runtime.install_prefix(config, install)
@@ -97,6 +106,7 @@ def execute(args, data):
                         '/v', 'LocaleName'], env=env, check=True, timeout=60)
         if not runner.is_file():
             configure_launcher_display(config, env)
+            configure_game_dpi(config, env)
             print(f'Opening {region.launcher} setup. Review the publisher prompts in its window.', flush=True)
             subprocess.run([config['wine'], str(installer)], cwd=data, env=env, check=True)
         if not runner.is_file():

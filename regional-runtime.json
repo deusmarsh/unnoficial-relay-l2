@@ -1,0 +1,14 @@
+{
+  "file": "4game-modules-v1.zip",
+  "url": "https://github.com/deusmarsh/unnoficial-relay-l2/releases/download/4game-runtime-v1/4game-modules-v1.zip",
+  "sha256": "4d3364cd20132a57355a8bad1be5b09dcb14e74b8c4e5535725f9fee904658e3",
+  "renderer_sha256": "5cb22ab455968acc1834221e72861143e1618865470ea5bb01a989a215e3349c",
+  "base_identity": "c7235f5fbc6f200e1a1ff287d6279e6988fb94db8d8d778cd006ffc105a5d4e9",
+  "material_patch_sha256": "20c4aeb3c76a411c421d03cd23b0750a9879a927260c0ef75ab244ee2b4b68d7",
+  "modules_sha256": {
+    "ntoskrnl.exe": "c7341d8fdc513797328ab4bca4633c046ad5dcca3848311f30dbf921d67e5a51",
+    "mtld3d.so": "5cb22ab455968acc1834221e72861143e1618865470ea5bb01a989a215e3349c",
+    "GuardedMutexProbe.exe": "6ad3a26b89908807fbe1899c4aa4f8f21f5a9bcef91c9a51a3103a327850f97b",
+    "X87AudioProbe.exe": "2c8ec147b7a6dedbb1edbf801b277248936968627f7981cbbf22211736a015d5"
+  }
+}

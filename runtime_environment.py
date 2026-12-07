@@ -1,5 +1,6 @@
 """Launch only the configured runtime; discard inherited renderer experiments."""
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -43,7 +44,7 @@ def wine_environment(config):
 
 
 def configure_launcher_display(config, env):
-    """Apply the tested Retina and font settings to this launcher prefix."""
+    """Set Retina, logical DPI and font substitution for the entire Wine prefix."""
     values = (
         (r'HKCU\Software\Wine\Mac Driver', 'RetinaMode', 'REG_SZ', 'Y'),
         (r'HKCU\Control Panel\Desktop', 'LogPixels', 'REG_DWORD', '192'),
@@ -54,3 +55,26 @@ def configure_launcher_display(config, env):
     for key, name, kind, value in values:
         subprocess.run([config['wine'], 'reg', 'add', key, '/v', name, '/t', kind, '/d', value, '/f'],
                        env=env, stdout=subprocess.DEVNULL, check=True, timeout=60)
+
+
+def configure_game_dpi(config, env):
+    """Use Wine's per-image DPI virtualization for the RU game and its startup chain."""
+    if config.get('distribution') != '4game-ru':
+        return
+    key = r'HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
+    # This Wine build looks up the lower-case image basename in Layers.
+    images = ('gamemanager.exe', 'torosupdater.exe', 'lineageii.exe', 'l2.exe', 'l2.bin',
+              'l2cefsubprocess.exe', 'awesomiumprocess.exe', 'awesomium_process.exe')
+    reg = [config['wine'], 'reg']
+    query = subprocess.run([*reg, 'query', key], env=env, capture_output=True, timeout=60)
+    if query.returncode not in (0, 1):
+        query.check_returncode()
+    existing = {name.lower(): value.split() for name, value in re.findall(
+        r'^\s*(\S+)\s+REG_SZ[ \t]+([^\r\n]*)', query.stdout.decode(errors='replace'), re.M)}
+    for name in images:
+        flags = existing.get(name, [])
+        updated = [flag for flag in flags if flag.upper() not in ('HIGHDPIAWARE', 'DPIUNAWARE')]
+        updated.append('DPIUNAWARE')
+        if updated != flags:
+            subprocess.run([*reg, 'add', key, '/v', name, '/t', 'REG_SZ', '/d', ' '.join(updated), '/f'],
+                           env=env, check=True, stdout=subprocess.DEVNULL, timeout=60)

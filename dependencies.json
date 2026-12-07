@@ -5,7 +5,8 @@
     "sha256": "2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68"
   },
   "support": {
-    "url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-devel-11.21-osx64.tar.xz",
+    "url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-devel-11.21-macos-x64.tar.xz",
+    "github_asset_url": "https://api.github.com/repos/Gcenx/macOS_Wine_builds/releases/assets/695369837",
     "file": "wine-devel-11.21-osx64.tar.xz",
     "sha256": "9909b486657e10ab66c7279371ae1f990345b596b3b1b3a0cf21f28af24fa0ce"
   },
@@ -106,6 +107,8 @@
   "4game_installer": {
     "url": "https://cdn.4game.ru/new4game/cis/web-installer/4game-Setup.exe?gameKey=forgame-ru",
     "file": "4game-Setup.exe",
-    "sha256": "6726cb351c03549309796973bf1f8f0cf9db3764afda41ab742ee86dceb28531"
+    "publisher": "Innova Distribution LLC",
+    "country": "RU",
+    "sha256": "ecd6fe8ccef5e678815bb9f426f778a7c23c6ea745ffbe4df526f49b33b637ea"
   }
 }

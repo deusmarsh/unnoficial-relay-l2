@@ -6,6 +6,15 @@ An unofficial source alpha for running the Lineage II EU launcher and Windows
 game on Apple Silicon Macs through Wine. Developed with AI assistance and local
 testing. Independent of Innova and NCSoft.
 
+## Unified macOS installer (in development)
+
+| Region | Unified installer status |
+| --- | --- |
+| RU 4game Legacy | The automatic setup and manual file picker reached the official installer. A new-user run of the packaged build is pending. |
+| Other regions | Existing source profiles remain available for development. Outside the first installer UI. |
+
+Extract `Relay-Legacy-Mac.zip` and open **Relay Legacy** in Finder. Choose **Open 4game** to prepare the private Wine runtime and launch the RU installer. If the automatic download fails, choose **4game Website** to get the official Windows installer, then **Choose Installer…** to select it. Sign in and download Lineage 2 Legacy in 4game. See the [first-launch checks and screenshots](docs/experiments/2026-12-07-4game-ru/README.md).
+
 ## New milestone: sound and performance
 
 **21 November 2026 — sound is back in the official client, and C4 became playable.**

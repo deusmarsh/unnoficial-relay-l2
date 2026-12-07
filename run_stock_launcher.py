@@ -35,6 +35,8 @@ def endpoint_free():
             return False
     except ConnectionRefusedError:
         return True
+    except (ConnectionResetError, TimeoutError):
+        return False
 
 
 def main():
@@ -89,8 +91,9 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
     direct = args.display == 'direct'
     prepare_game_fonts(prefix)
     prepare_updater_ca(install / 'bin')
-    from runtime_environment import configure_launcher_display, wine_environment
+    from runtime_environment import configure_game_dpi, configure_launcher_display, wine_environment
     env = wine_environment(config)
+    configure_game_dpi(config, env)
     tasks = running_images(host, env)
     switch_dir = prefix / 'drive_c/lineage-relay'
     destination = switch_dir / switch_name
@@ -134,6 +137,10 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         deadline = time.monotonic() + 5
         while not endpoint_free():
             if not restarting or time.monotonic() >= deadline:
+                if direct and not args.debug and config.get('distribution') == '4game-ru':
+                    command = [arg for arg in command if arg != '/d']
+                    output.write('Local port busy. Opening 4game without startup diagnostics.\n')
+                    break
                 raise RuntimeError('Local launcher port 8088 is already in use. Close the other launcher before retrying.')
             time.sleep(0.25)
         if helper.is_file():
@@ -153,7 +160,7 @@ def launch(args, config, prefix, install, host, command, switch, switch_name, lo
         process = subprocess.Popen(command, cwd=install, env=env,
                                    stdout=output, stderr=output, start_new_session=True)
     print(json.dumps({'pid': process.pid, 'log': str(log), 'display': args.display}), flush=True)
-    if direct:
+    if direct and '/d' in command:
         # Finite, startup-only checks; no screenshot capture or ongoing CDP polling.
         with log.open('a') as output:
             import contextlib
