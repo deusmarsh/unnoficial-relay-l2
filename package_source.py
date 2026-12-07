@@ -6,8 +6,16 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 FILES = (
     'unified/build.py', 'unified/Relay.swift', 'unified/prepare.sh',
+    'publisher_installer.py', 'publisher-verifier-wheels.json', 'regional_runtime.py', 'regional-runtime.json', 'unified/4game-modules-v1.zip',
     'regional.py', 'regional_profiles.py', 'purple_framework.py', 'FrameworkProbe.cs',
     'docs/regional-setup.md',
+    'docs/experiments/2026-12-07-4game-ru/README.md',
+    'docs/experiments/2026-12-07-4game-ru/after-recovery.jpg',
+    'docs/experiments/2026-12-07-4game-ru/before-recovery.jpg',
+    'docs/experiments/2026-12-07-4game-ru/installer.jpg',
+    'docs/experiments/2026-12-07-4game-ru/login-96.jpg',
+    'docs/experiments/2026-12-07-4game-ru/manual-installer.jpg',
+    'docs/experiments/2026-12-07-4game-ru/play-button.jpg',
     'docs/experiments/2026-11-29-regional-clients/README.md',
     'docs/experiments/2026-11-29-regional-clients/legacy-quest-complete.jpg',
     'docs/experiments/2026-11-29-regional-clients/legacy-class-change.jpg',

@@ -16,6 +16,26 @@ import run_stock_launcher as runner
 
 
 class LaunchChecks(unittest.TestCase):
+    def test_ru_display_uses_retina_in_the_shared_prefix(self):
+        from runtime_environment import configure_launcher_display
+        with patch('subprocess.run') as run:
+            configure_launcher_display({'distribution': '4game-ru', 'wine': 'wine'}, {})
+        settings = [(call.args[0][5], call.args[0][9]) for call in run.call_args_list]
+        self.assertIn(('RetinaMode', 'Y'), settings)
+        self.assertEqual(settings.count(('LogPixels', '192')), 2)
+        self.assertIn(('Gotham SSm Medium', 'Arial'), settings)
+
+    def test_ru_game_dpi_preserves_flags_and_skips_launcher(self):
+        from runtime_environment import configure_game_dpi
+        output = b'    l2.bin    REG_SZ    OTHER HIGHDPIAWARE\r\n    l2.exe    REG_SZ    DPIUNAWARE\r\n'
+        with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 0, output)) as run:
+            configure_game_dpi({'distribution': '4game-ru', 'wine': 'wine'}, {})
+        writes = {call.args[0][5]: call.args[0][9] for call in run.call_args_list[1:]}
+        self.assertEqual(writes['l2.bin'], 'OTHER DPIUNAWARE')
+        self.assertEqual(writes['lineageii.exe'], 'DPIUNAWARE')
+        self.assertNotIn('l2.exe', writes)
+        self.assertNotIn('launcher.exe', writes)
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix='direct launcher with spaces ')
         self.addCleanup(self.directory.cleanup)

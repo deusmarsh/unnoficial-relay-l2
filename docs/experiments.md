@@ -343,3 +343,7 @@ fix should use a focused PR referencing #2 and include comparable screenshots;
 the existing issue already tracks the work, so no duplicate issue or speculative
 fix PR is needed. See the detailed [audio comparison](experiments/2026-11-20-audio-output/README.md)
 for provenance, method and confounders.
+
+## 7 December 2026 — 4game RU first launch
+
+[First-launch settings and screenshots](experiments/2026-12-07-4game-ru/README.md).
